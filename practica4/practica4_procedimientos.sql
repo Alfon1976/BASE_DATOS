@@ -250,4 +250,317 @@ SELECT * FROM desarrollador WHERE id_desarrollador = 1;
 
 
 
+-- Ejercicio 12. Realiza un procedimiento que tenga un parámetro de entrada y otro de salida. El parámetro de
+-- entrada será un número de 1 a 12. Y el de salida será una cadena que indique el trimestre al que pertenece el
+-- mes correspondiente de ese número. Ejemplo: Si el número es 1, la salida será: ‘Primer trimestre’.
 
+
+DROP PROCEDURE IF EXISTS trimestre;
+
+DELIMITER $
+
+CREATE PROCEDURE trimestre(IN p_mes INT, OUT p_trimestre VARCHAR(30))
+BEGIN
+    IF p_mes BETWEEN 1 AND 3 THEN
+        SET p_trimestre = 'Primer trimestre';
+    ELSEIF p_mes BETWEEN 4 AND 6 THEN
+        SET p_trimestre = 'Segundo trimestre';
+    ELSEIF p_mes BETWEEN 7 AND 9 THEN
+        SET p_trimestre = 'Tercer trimestre';
+    ELSEIF p_mes BETWEEN 10 AND 12 THEN
+        SET p_trimestre = 'Cuarto trimestre';
+    ELSE
+        SET p_trimestre = 'Mes no válido';
+    END IF;
+END $
+
+DELIMITER ;
+
+CALL trimestre(1, @trimestre);
+SELECT @trimestre AS trimestre;
+
+
+-- Ejercicio 13. Crear un procedimiento que tenga dos parámetros de entrada y uno de salida. Uno de los
+-- parámetros de entrada será el nombre de un desarrollador y el otro el nombre de una plataforma. El
+-- parámetro de salida debe contener un texto que indique el número de juegos realizados por dicho
+-- desarrollador para esa plataforma. Si no hay ninguno, debe devolver ‘No ha desarrollado ninguno’.
+
+
+
+DROP PROCEDURE IF EXISTS Ejercicio_13;
+
+DELIMITER $
+
+CREATE PROCEDURE Ejercicio_13(IN p_desarrollador VARCHAR(100), IN p_plataforma VARCHAR(50), OUT p_mensaje VARCHAR(255))
+BEGIN
+    DECLARE v_total INT;
+
+    SELECT COUNT(DISTINCT dj.id_juego) INTO v_total
+    FROM desarrollador d
+    JOIN desarrollador_juego dj ON d.id_desarrollador = dj.id_desarrollador
+    JOIN plataforma_juego pj ON dj.id_des_juego = pj.id_desarrollador_juego
+    JOIN plataforma p ON pj.id_plataforma = p.id_plataforma
+    WHERE d.nombre_desarrollador = p_desarrollador
+      AND p.nombre_plataforma = p_plataforma;
+
+    IF v_total = 0 THEN
+        SET p_mensaje = 'No ha desarrollado ninguno';
+    ELSE
+        SET p_mensaje = CONCAT('Número de juegos desarrollados: ', v_total);
+    END IF;
+END $
+
+DELIMITER ;
+
+CALL Ejercicio_13('Blizzard', 'PC', @mensaje);
+SELECT @mensaje AS resultado;
+
+
+
+
+-- Ejercicio 14. Crea un procedimiento que tenga como parámetro de entrada el nombre de un juego y devuelva
+-- en un parámetro de salida la edad recomendada del juego en función del género. Si el género es ‘Estrategia’, la
+-- edad recomendada será 7; para ‘MOBA’ será 13; para ‘ARPG’, 16 y para ‘Mundo abierto’, 18. Realiza el
+-- procedimiento de dos formas, con IF y con SWITCH.
+
+
+
+
+DELIMITER $
+CREATE PROCEDURE Ejercicio_14_if(IN p_juego VARCHAR(200), OUT p_edad INT)
+BEGIN
+    DECLARE v_genero VARCHAR(50);
+
+    SELECT g.nombre_genero INTO v_genero
+    FROM juego j
+    JOIN genero g ON j.id_genero = g.id_genero
+    WHERE j.nombre_juego = p_juego
+    LIMIT 1;
+
+    IF v_genero = 'Estrategia' THEN
+        SET p_edad = 7;
+    ELSEIF v_genero = 'MOBA' THEN
+        SET p_edad = 13;
+    ELSEIF v_genero = 'ARPG' THEN
+        SET p_edad = 16;
+    ELSEIF v_genero = 'Mundo abierto' THEN
+        SET p_edad = 18;
+    ELSE
+        SET p_edad = NULL;
+    END IF;
+END $
+DELIMITER ;
+CALL Ejercicio_14_if('League of Legends', @edad);
+SELECT @edad AS edad_recomendada;
+
+
+
+
+-- Ejercicio 15. Crea un procedimiento que reciba por parámetro el nombre de una plataforma y un año y
+-- devuelva el número de juegos que se han desarrollado para esa plataforma hasta ese año. Si no hay ninguno,
+-- devolver ‘No hay juegos para la plataforma X antes del año Y’.
+
+
+
+DROP PROCEDURE IF EXISTS Ejercicio_15;
+
+DELIMITER $
+
+CREATE PROCEDURE Ejercicio_15(IN p_plataforma VARCHAR(50), IN p_anio INT, OUT p_mensaje VARCHAR(255))
+BEGIN
+    DECLARE v_total INT;
+
+    SELECT COUNT(DISTINCT dj.id_juego) INTO v_total
+    FROM desarrollador_juego dj
+    JOIN plataforma_juego pj ON dj.id_des_juego = pj.id_desarrollador_juego
+    JOIN plataforma p ON pj.id_plataforma = p.id_plataforma
+    WHERE p.nombre_plataforma = p_plataforma
+      AND pj.anio_lanzamiento <= p_anio;
+
+    IF v_total = 0 THEN
+        SET p_mensaje = CONCAT('No hay juegos para la plataforma ', p_plataforma, ' antes del año ', p_anio);
+    ELSE
+        SET p_mensaje = CONCAT('Número de juegos: ', v_total);
+    END IF;
+END $
+
+DELIMITER ;
+
+CALL Ejercicio_15('PC', 2015, @mensaje);
+SELECT @mensaje AS resultado;
+
+
+
+-- Ejercicio 16. Crea un procedimiento que reciba por parámetro el nombre de un juego y devuelva en un
+-- parámetro de salida un mensaje en función del número de plataformas en las que se ha publicado. Si es en 1 o
+-- menos mostrar ‘Pocas’, si es en 2 ‘Algunas’ y si es en 3 o más ‘Muchas’. Realiza el procedimiento de dos formas,
+-- con IF y con SWITCH.
+
+
+
+
+DROP PROCEDURE IF EXISTS ej16_if;
+DROP PROCEDURE IF EXISTS ej16_case;
+DELIMITER $
+-- Con IF
+CREATE PROCEDURE ej16_if(IN p_juego VARCHAR(200), OUT p_mensaje VARCHAR(20))
+BEGIN
+    DECLARE v_total INT;
+
+    SELECT COUNT(DISTINCT pj.id_plataforma) INTO v_total
+    FROM juego j
+    JOIN desarrollador_juego dj ON j.id_juego = dj.id_juego
+    JOIN plataforma_juego pj ON dj.id_des_juego = pj.id_desarrollador_juego
+    WHERE j.nombre_juego = p_juego;
+
+    IF v_total <= 1 THEN
+        SET p_mensaje = 'Pocas';
+    ELSEIF v_total = 2 THEN
+        SET p_mensaje = 'Algunas';
+    ELSE
+        SET p_mensaje = 'Muchas';
+    END IF;
+END $
+-- Con CASE
+CREATE PROCEDURE ej16_case(IN p_juego VARCHAR(200), OUT p_mensaje VARCHAR(20))
+BEGIN
+    DECLARE v_total INT;
+
+    SELECT COUNT(DISTINCT pj.id_plataforma) INTO v_total
+    FROM juego j
+    JOIN desarrollador_juego dj ON j.id_juego = dj.id_juego
+    JOIN plataforma_juego pj ON dj.id_des_juego = pj.id_desarrollador_juego
+    WHERE j.nombre_juego = p_juego;
+
+    CASE
+        WHEN v_total <= 1 THEN SET p_mensaje = 'Pocas';
+        WHEN v_total = 2 THEN SET p_mensaje = 'Algunas';
+        ELSE SET p_mensaje = 'Muchas';
+    END CASE;
+END $
+
+DELIMITER ;
+
+CALL ej16_if('Hearthstone', @mensaje);
+SELECT @mensaje AS con_if;
+
+CALL ej16_case('Hearthstone', @mensaje);
+SELECT @mensaje AS con_case;
+
+
+
+
+-- Ejercicio 17. Añade a la tabla juego el campo ‘edad_recomendada’ de tipo INT. Crea un procedimiento que
+-- tenga como parámetro de entrada el nombre de un juego. Dicho procedimiento debe actualizar el valor de
+-- edad_recomendada según el género del juego introducido: si el género es ‘Estrategia’, la edad recomendada
+-- será 7; para ‘MOBA’ será 13; para ‘ARPG’, 16 y para ‘Mundo abierto’, 18.
+
+
+ALTER TABLE juego ADD COLUMN edad_recomendada INT;
+
+DROP PROCEDURE IF EXISTS ej17;
+
+DELIMITER $
+
+CREATE PROCEDURE ej17(IN p_juego VARCHAR(200))
+BEGIN
+    DECLARE v_genero VARCHAR(50);
+    DECLARE v_edad INT;
+
+    SELECT g.nombre_genero INTO v_genero
+    FROM juego j
+    JOIN genero g ON j.id_genero = g.id_genero
+    WHERE j.nombre_juego = p_juego
+    LIMIT 1;
+
+    IF v_genero = 'Estrategia' THEN
+        SET v_edad = 7;
+    ELSEIF v_genero = 'MOBA' THEN
+        SET v_edad = 13;
+    ELSEIF v_genero = 'ARPG' THEN
+        SET v_edad = 16;
+    ELSEIF v_genero = 'Mundo abierto' THEN
+        SET v_edad = 18;
+    END IF;
+
+    IF v_edad IS NOT NULL THEN
+        UPDATE juego
+        SET edad_recomendada = v_edad
+        WHERE nombre_juego = p_juego;
+    END IF;
+END $
+
+DELIMITER ;
+
+CALL ej17('League of Legends');
+SELECT * FROM juego;
+
+
+
+-- Ejercicios con funciones de control de flujo
+-- Ejercicio 18. Crea un procedimiento que muestre el nombre de todos los videojuegos junto con su edad
+-- recomendada y un mensaje textual que indique ‘Adultos’ si el juego es para mayores de 18 u ‘Otros’ en caso
+-- contrario. Ejemplo de salida:
+
+
+
+
+DROP PROCEDURE IF EXISTS ej18;
+
+DELIMITER $
+
+CREATE PROCEDURE ej18()
+BEGIN
+    SELECT nombre_juego, edad_recomendada,
+           IF(edad_recomendada >= 18, 'Adultos', 'Otros') AS rango_edad
+    FROM juego;
+END $
+
+DELIMITER ;
+
+CALL ej18();
+
+
+
+
+-- Ejercicio 19. Realiza un procedimiento que muestre el nombre de los juegos, su desarrollador, la plataforma
+-- para la que se ha lanzado y un mensaje textual que indique ‘Antiguo’ si se lanzó en 2015 o antes, ‘Moderno’ si se
+-- lanzó entre 2016 y 2020 o ‘Nuevo’ si se lanzó a partir de 2021 (incluido). Ejemplo de salida:
+
+
+
+
+
+-- Ejercicio 20. Crea un procedimiento que reciba dos parámetros de entrada y uno de salida. Los parámetro de
+-- entrada serán el nombre de un desarrollador y el nombre de un género. El parámetro de salida debe devolver
+-- una cadena de texto que indique ‘El desarrollador X ha creado ‘num_juegos’ juegos del género Y’ o ‘El
+-- desarrollador X no ha desarrollado ningún juego del género Y’
+
+
+
+
+-- Ejercicio 21. Crea un procedimiento muestre el nombre de todos los juegos y la edad recomendada. Si algún
+-- juego no tiene informado el campo edad recomendada, debe indicar el valor 99.
+
+
+
+
+-- Ejercicio 22. Crea un procedimiento que tenga como parámetro de entrada el nombre de un juego. Dicho
+-- procedimiento debe actualizar el valor de edad_recomendada según el género del juego introducido: si el
+-- género es ‘Estrategia’, la edad recomendada será 7; para ‘MOBA’ será 13; para ‘ARPG’, 16 y para ‘Mundo abierto’,
+-- 18. Haz uso de la sentencia CASE dentro del UPDATE.
+
+
+
+
+-- Ejercicio 23. Crea un procedimiento reciba por el nombre de un juego y una edad recomendada. Si el juego
+-- indicado no tiene informado el campo edad_recomendada, debe actualizarse esa tupla para establecer la
+-- edad indicada por parámetro.
+
+
+
+
+
+-- Ejercicio 24. Crea un procedimiento que reciba por parámetro el nombre de un género. Dicho procedimiento
+-- debe mostrar el nombre de todos los juegos y su género. En caso de que el género sea igual al introducido por
+-- parámetro, se mostrará NULL.
