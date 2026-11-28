@@ -34,6 +34,9 @@ DELIMITER ;
 -- Ejercicio 3. Crear un procedimiento que obtenga el nombre de los videojuegos y el género 
 -- de los publicados en la plataforma 'PlayStation'.
 
+
+DELIMITER //
+
 CREATE PROCEDURE sp_videojuegos_playstation()
 BEGIN
 
@@ -48,10 +51,12 @@ SELECT DISTINCT j.nombre_juego, g.nombre_genero, p.nombre_plataforma
 
 END //
 
+DELIMITER ;
+
 
 -- Ejercicio 4. Crear un procedimiento que obtenga el número de videojuegos lanzados en el año 2022.
 
-
+DELIMITER //
 
 CREATE PROCEDURE sp_videojuegos_lanzados()
 BEGIN
@@ -68,7 +73,7 @@ BEGIN
 END //
 
 
-
+DELIMITER ;
 
 
 
@@ -79,7 +84,7 @@ END //
 -- diferentes)
 
 
-
+DELIMITER //
 
 CREATE PROCEDURE sp_videojuegos_playstation()
 BEGIN
@@ -95,3 +100,10 @@ BEGIN
 
 
 END //
+
+DELIMITER ;
+
+
+
+
+
