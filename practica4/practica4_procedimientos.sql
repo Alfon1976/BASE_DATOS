@@ -47,3 +47,51 @@ SELECT DISTINCT j.nombre_juego, g.nombre_genero, p.nombre_plataforma
 
 
 END //
+
+
+-- Ejercicio 4. Crear un procedimiento que obtenga el número de videojuegos lanzados en el año 2022.
+
+
+
+CREATE PROCEDURE sp_videojuegos_lanzados()
+BEGIN
+
+ SELECT COUNT(DISTINCT dj.id_juego) INTO @juegos2022
+    FROM desarrollador_juego dj
+    JOIN plataforma_juego pj ON dj.id_des_juego = pj.id_desarrollador_juego
+    WHERE pj.anio_lanzamiento = 2022;
+
+    SELECT @juegos2022 AS juegos_2022;
+
+
+
+END //
+
+
+
+
+
+
+
+-- Ejercicio 5. Crear un procedimiento que obtenga el porcentaje de videojuegos lanzados en 2022 llamando al
+-- ejercicio 4 dentro del procedimiento y utilizando el resultado que devuelve para hacer el cálculo. (Damos por
+-- hecho que cada juego solo se lanza una vez, independientemente de que se lance en tres plataformas
+-- diferentes)
+
+
+
+
+CREATE PROCEDURE sp_videojuegos_playstation()
+BEGIN
+
+ DECLARE v_total INT;
+
+    CALL sp_videojuegos_playstation();
+
+    SELECT COUNT(*) INTO v_total FROM juego;
+
+    SELECT ROUND(@juegos2022 * 100 / v_total, 2) AS porcentaje_2022;
+
+
+
+END //
