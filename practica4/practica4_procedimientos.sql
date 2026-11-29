@@ -527,7 +527,28 @@ CALL ej18();
 -- para la que se ha lanzado y un mensaje textual que indique ‘Antiguo’ si se lanzó en 2015 o antes, ‘Moderno’ si se
 -- lanzó entre 2016 y 2020 o ‘Nuevo’ si se lanzó a partir de 2021 (incluido). Ejemplo de salida:
 
+DROP PROCEDURE IF EXISTS ej19;
 
+DELIMITER $
+
+CREATE PROCEDURE ej19()
+BEGIN
+    SELECT j.nombre_juego, d.nombre_desarrollador, p.nombre_plataforma, pj.anio_lanzamiento,
+           CASE
+               WHEN pj.anio_lanzamiento <= 2015 THEN 'Antiguo'
+               WHEN pj.anio_lanzamiento <= 2020 THEN 'Moderno'
+               WHEN pj.anio_lanzamiento >= 2021 THEN 'Nuevo'
+           END AS rango_antiguedad
+    FROM juego j
+    JOIN desarrollador_juego dj ON j.id_juego = dj.id_juego
+    JOIN desarrollador d ON dj.id_desarrollador = d.id_desarrollador
+    JOIN plataforma_juego pj ON dj.id_des_juego = pj.id_desarrollador_juego
+    JOIN plataforma p ON pj.id_plataforma = p.id_plataforma;
+END $
+
+DELIMITER ;
+
+CALL ej19();
 
 
 
@@ -539,8 +560,51 @@ CALL ej18();
 
 
 
+DELIMITER $
+
+CREATE PROCEDURE ej20(IN p_desarrollador VARCHAR(100), IN p_genero VARCHAR(50), OUT p_mensaje VARCHAR(255))
+BEGIN
+    DECLARE v_total INT;
+
+    SELECT COUNT(DISTINCT j.id_juego) INTO v_total
+    FROM juego j
+    JOIN genero g ON j.id_genero = g.id_genero
+    JOIN desarrollador_juego dj ON j.id_juego = dj.id_juego
+    JOIN desarrollador d ON dj.id_desarrollador = d.id_desarrollador
+    WHERE d.nombre_desarrollador = p_desarrollador
+      AND g.nombre_genero = p_genero;
+
+    SET p_mensaje = IF(v_total > 0,
+        CONCAT('El desarrollador ', p_desarrollador, ' ha creado ', v_total, ' juegos del género ', p_genero),
+        CONCAT('El desarrollador ', p_desarrollador, ' no ha desarrollado ningún juego del género ', p_genero));
+END $
+
+DELIMITER ;
+
+CALL ej20('Supercell', 'Estrategia', @mensaje);
+SELECT @mensaje AS resultado;
+
+
+
+
 -- Ejercicio 21. Crea un procedimiento muestre el nombre de todos los juegos y la edad recomendada. Si algún
 -- juego no tiene informado el campo edad recomendada, debe indicar el valor 99.
+
+
+
+DROP PROCEDURE IF EXISTS ej21;
+
+DELIMITER $
+
+CREATE PROCEDURE ej21()
+BEGIN
+    SELECT nombre_juego, IFNULL(edad_recomendada, 99) AS edad_recomendada
+    FROM juego;
+END $
+
+DELIMITER ;
+
+CALL ej21();
 
 
 
@@ -550,7 +614,28 @@ CALL ej18();
 -- género es ‘Estrategia’, la edad recomendada será 7; para ‘MOBA’ será 13; para ‘ARPG’, 16 y para ‘Mundo abierto’,
 -- 18. Haz uso de la sentencia CASE dentro del UPDATE.
 
+DROP PROCEDURE IF EXISTS ej22;
 
+DELIMITER $
+
+CREATE PROCEDURE ej22(IN p_juego VARCHAR(200))
+BEGIN
+    UPDATE juego j
+    JOIN genero g ON j.id_genero = g.id_genero
+    SET j.edad_recomendada = CASE g.nombre_genero
+            WHEN 'Estrategia' THEN 7
+            WHEN 'MOBA' THEN 13
+            WHEN 'ARPG' THEN 16
+            WHEN 'Mundo abierto' THEN 18
+            ELSE j.edad_recomendada
+        END
+    WHERE j.nombre_juego = p_juego;
+END $
+
+DELIMITER ;
+
+CALL ej22('League of Legends');
+SELECT * FROM juego;
 
 
 -- Ejercicio 23. Crea un procedimiento reciba por el nombre de un juego y una edad recomendada. Si el juego
@@ -558,9 +643,39 @@ CALL ej18();
 -- edad indicada por parámetro.
 
 
+DROP PROCEDURE IF EXISTS ej23;
 
+DELIMITER $
+
+CREATE PROCEDURE ej23(IN p_juego VARCHAR(200), IN p_edad INT)
+BEGIN
+    UPDATE juego
+    SET edad_recomendada = IFNULL(edad_recomendada, p_edad)
+    WHERE nombre_juego = p_juego;
+END $
+
+DELIMITER ;
+
+CALL ej23('Hearthstone', 7);
+SELECT * FROM juego;
 
 
 -- Ejercicio 24. Crea un procedimiento que reciba por parámetro el nombre de un género. Dicho procedimiento
 -- debe mostrar el nombre de todos los juegos y su género. En caso de que el género sea igual al introducido por
 -- parámetro, se mostrará NULL.
+
+
+DROP PROCEDURE IF EXISTS ej24;
+
+DELIMITER $
+
+CREATE PROCEDURE ej24(IN p_genero VARCHAR(50))
+BEGIN
+    SELECT j.nombre_juego, NULLIF(g.nombre_genero, p_genero) AS genero
+    FROM juego j
+    JOIN genero g ON j.id_genero = g.id_genero;
+END $
+
+DELIMITER ;
+
+CALL ej24('MOBA');
